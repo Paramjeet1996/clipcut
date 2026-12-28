@@ -1,5 +1,6 @@
 """Video ka kaam: download, audio, speech-to-text, aur clips render karna."""
 import ctypes
+import difflib
 import json
 import os
 import re
@@ -76,8 +77,9 @@ def download(url, folder, progress):
     return files[0], (info or {}).get("title") or "Video"
 
 
-def load_audio(path):
-    raw = run(["ffmpeg", "-v", "error", "-i", str(path), "-vn", "-ac", "1",
+def load_audio(path, start=0, length=None):
+    part = ["-t", f"{length:.3f}"] if length else []
+    raw = run(["ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-i", str(path), *part, "-vn", "-ac", "1",
                "-ar", str(RATE), "-f", "s16le", "-"])
     return np.frombuffer(raw, np.int16).astype(np.float32) / 32768
 
@@ -185,8 +187,66 @@ def transcribe(audio, language, progress):
         words += [{"s": round(w.start, 2), "e": round(w.end, 2), "w": w.word.strip()}
                   for w in s.words or [] if w.word.strip()]
         progress(min(1, s.end / info.duration))
-    _models.clear()  # GPU ki jagah AI ke liye khaali
+    free_model()
     return words
+
+
+def free_model():
+    _models.clear()  # GPU ki jagah AI ke liye khaali
+
+
+# Ye shabd model aksar galat likhta hai (CIBIL ko "Sibyl")
+HOTWORDS = "CIBIL, Aadhaar, UPI, crore, lakh"
+
+
+def refine(source, start, end, language, title, rough):
+    """Chuni hui clip ko dobara, dhyan se suno. Poori video wala tez tareeka shabd galat likh deta hai."""
+    a = max(0, start - 0.3)
+    audio = load_audio(source, a, end + 0.3 - a)
+    segments, _ = _model().transcribe(
+        audio, language=language, beam_size=5, word_timestamps=True, vad_filter=True,
+        condition_on_previous_text=False, hotwords=f"{HOTWORDS}, {title[:100]}")
+    words = []
+    for w in (w for s in segments for w in s.words or [] if w.word.strip()):
+        t = w.word.strip()
+        if words and re.match(r"[-%]", t):  # "70 %" aur "two -wheeler" ek hi shabd hain
+            words[-1].update(e=round(w.end + a, 2), w=words[-1]["w"] + t)
+        else:
+            words.append({"s": round(w.start + a, 2), "e": round(w.end + a, 2), "w": t})
+    words = [w for w in words if start <= (w["s"] + w["e"]) / 2 <= end]
+    # agli baat ka adhoora pehla shabd aakhir mein na latke
+    while len(words) > 5 and words[-1]["s"] > end - 0.6 and re.search(r"[.?!।]$", words[-2]["w"]):
+        words.pop()
+    rough = [w for w in rough if start <= (w["s"] + w["e"]) / 2 <= end]
+    return words if len(words) >= 0.6 * len(rough) else rough
+
+
+def retime(words, text):
+    """Haath se badle captions ko purane shabdon ke time par baithao."""
+    new, out = text.split(), []
+    same = difflib.SequenceMatcher(None, [w["w"] for w in words], new, autojunk=False)
+    for tag, i, j, k, m in same.get_opcodes():
+        if tag == "equal":
+            out += words[i:j]
+        elif k < m:
+            if i < j:
+                s, e = words[i]["s"], words[j - 1]["e"]
+            else:  # naya shabd: do shabdon ke beech ki jagah
+                s = words[i - 1]["e"] if i else words[0]["s"]
+                e = words[i]["s"] if i < len(words) else words[-1]["e"]
+                if e - s < 0.15 * (m - k) and out:
+                    s = out[-1]["s"]
+                    k -= 1
+                    new[k] = out.pop()["w"]
+                e = max(e, s + 0.1 * (m - k))
+            step = (e - s) / (m - k)
+            out += [{"s": round(s + n * step, 2), "e": round(s + (n + 1) * step, 2), "w": w}
+                    for n, w in enumerate(new[k:m])]
+    out = [dict(w) for w in out]
+    for x, y in zip(out, out[1:]):
+        if y["s"] < x["e"]:  # do shabd ek saath peele na hon
+            y["s"] = x["e"] = round((max(x["s"], y["s"]) + min(x["e"], y["e"])) / 2, 2)
+    return out
 
 
 def _stamp(t):
@@ -217,7 +277,9 @@ def write_captions(path, words, start, end, size):
     if cur:
         groups.append(cur)
     clean = lambda t: re.sub(r"[{}\\\r\n]", "", t)
-    for g in groups:
+    for n, g in enumerate(groups):
+        after = groups[n + 1][0]["s"] if n + 1 < len(groups) else end
+        g[-1] = {**g[-1], "e": min(after, g[-1]["e"] + 0.6)}  # chhote pause mein caption gayab na ho
         for i, x in enumerate(g):  # jo shabd bola ja raha hai wo peela
             a = max(x["s"], start) - start
             b = min(g[i + 1]["s"] if i + 1 < len(g) else x["e"], end) - start

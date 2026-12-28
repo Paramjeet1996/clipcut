@@ -78,6 +78,8 @@ input[type=url],input[type=number],select{background:#fff;border:var(--b);border
 .body p{margin:0;font-size:16px;line-height:1.4}
 .body .go{margin-top:auto}
 details{font-size:16px}summary{padding:8px 0;font-weight:700}
+details textarea{width:100%;font:inherit;padding:10px;border:var(--b);border-radius:14px;margin-bottom:8px}
+.post{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding-bottom:10px}.post p{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .trim{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding-bottom:10px}
 .trim label{display:grid;gap:2px;flex:1 1 80px}.trim input{width:100%}
 .up,.down{transform-origin:190px 170px;animation:snip 1.5s ease-in-out infinite alternate}
@@ -183,6 +185,12 @@ function card(j,c){const src=ENGINE+'/media/'+j.id+'/'+c.n;
   if(j.status==='done'&&c.status!=='rendering')body.append(el('details',{},el('summary',{textContent:'Cut adjust karo'}),
     el('div',{className:'trim'},el('label',{},'Start (sec)',start),el('label',{},'End (sec)',end),
       el('button',{className:'plain',type:'button',textContent:'Dobara kaato',onclick:async()=>{try{await post('/api/jobs/'+j.id+'/clips/'+c.n,{start:start.value,end:end.value});show()}catch(x){msg.textContent=x.message;msg.hidden=false}}})),msg));
+  if(j.status==='done'&&c.status==='ready'&&c.text){const box=el('textarea',{value:c.text,rows:6,ariaLabel:'Captions'}),oops=el('p',{className:'err',hidden:true});
+    body.append(el('details',{},el('summary',{textContent:'Captions theek karo'}),box,
+      el('button',{className:'plain',type:'button',textContent:'Naye captions lagao',onclick:async()=>{try{await post('/api/jobs/'+j.id+'/clips/'+c.n+'/text',{text:box.value});show()}catch(x){oops.textContent=x.message;oops.hidden=false}}}),oops))}
+  if(c.desc)body.append(el('details',{},el('summary',{textContent:'YouTube ke liye title, description, tags'}),
+    ...[['Title',c.title],['Description',c.desc],['Tags',(c.tags||[]).join(', ')]].filter(x=>x[1]).map(([n,t])=>el('div',{className:'post'},el('b',{textContent:n}),
+      el('button',{className:'plain',type:'button',textContent:'Copy',onclick:async e=>{await navigator.clipboard.writeText(t);e.target.textContent='Ho gaya'}}),el('p',{textContent:t})))));
   if(c.status==='ready')body.append(el('a',{className:'go',href:src+'.mp4?download',textContent:'MP4 download karo'}));
   return el('article',{className:'panel clip',id:'cut'+c.n},frame,body)}
 async function show(){clearTimeout(timer);const id=location.hash.slice(1);

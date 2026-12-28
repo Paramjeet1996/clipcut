@@ -77,12 +77,27 @@ def read_words(job):
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
 
 
-def render_clip(job, clip):
+def clip_words(job, clip, text=None):
+    """Clip ke captions: dobara dhyan se sune hue, ya user ke likhe hue."""
+    f = DATA / job["id"] / f"clip{clip['n']}.json"
+    if text is not None:
+        words = media.retime(json.loads(f.read_text(encoding="utf-8")), text)
+    else:
+        words = read_words(job)
+        if words:
+            words = media.refine(DATA / job["id"] / job["source"], clip["start"], clip["end"],
+                                 job["options"]["language"], job["title"], words)
+    f.write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
+    clip["text"] = " ".join(w["w"] for w in words)
+    return words
+
+
+def render_clip(job, clip, text=None):
     o = job["options"]
     folder = DATA / job["id"]
     try:
         media.render(folder / job["source"], folder, f"clip{clip['n']}", clip["start"], clip["end"],
-                     o["ratio"], o["fit"], o["captions"], read_words(job))
+                     o["ratio"], o["fit"], o["captions"], clip_words(job, clip, text))
         clip.update(status="ready", v=clip["v"] + 1)
     except Exception:
         traceback.print_exc()
@@ -154,18 +169,36 @@ def process(job):
     for i, c in enumerate(job["clips"]):
         progress(i / len(clips))
         render_clip(job, c)
+    media.free_model()
+    describe(job, job["clips"])
     if all(c["status"] == "error" for c in job["clips"]):
         raise media.UserError("Clips ban nahi paaye. Koi aur video try karo.")
     save(job, status="done", progress=1)
 
 
+def describe(job, clips):
+    """YouTube ke liye title, description aur tags."""
+    try:
+        picker.describe(clips, job["title"], job["url"], job["options"]["ratio"] == "9:16")
+    except Exception:  # clips phir bhi kaam ki hain
+        traceback.print_exc()
+
+
+def redo(job, clip, text):
+    render_clip(job, clip, text)
+    media.free_model()
+    if text is None:
+        describe(job, [clip])
+        save(job)
+
+
 def worker():
     while True:
-        job, clip = tasks.get()
+        job, clip, *text = tasks.get()
         if job["id"] not in jobs:
             continue
         try:
-            render_clip(job, clip) if clip else process(job)
+            redo(job, clip, text[0] if text else None) if clip else process(job)
         except media.UserError as e:
             save(job, status="error", error=str(e))
         except Exception as e:
@@ -328,6 +361,20 @@ def recut(jid, n):
     clip.update(start=round(a, 2), end=round(b, 2), status="rendering")
     save(job)
     tasks.put((job, clip))
+    return jsonify(ok=True)
+
+
+@app.post("/api/jobs/<jid>/clips/<int:n>/text")
+def retext(jid, n):
+    job, text = get(jid), str(request.get_json().get("text", "")).strip()[:5000]
+    clip = next((c for c in job["clips"] if c["n"] == n), None) or abort(404)
+    if job["status"] != "done" or clip["status"] == "rendering":
+        return jsonify(error="Pehle wala kaam khatam hone do."), 409
+    if not text or not clip.get("text"):
+        return jsonify(error="Captions khaali nahi ho sakte."), 400
+    clip["status"] = "rendering"
+    save(job)
+    tasks.put((job, clip, text))
     return jsonify(ok=True)
 
 
