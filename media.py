@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from fetch import fetch
+
 SIZES = {"9:16": (1080, 1920), "1:1": (1080, 1080), "16:9": (1920, 1080)}
 MAX_SECONDS = 4 * 3600
 RATE = 16000
@@ -91,17 +93,43 @@ def loudness(audio):
 _models = {}
 
 
-def _model(language):
-    from faster_whisper import WhisperModel
-    from faster_whisper.utils import download_model
+SPEECH = Path.home() / "ClippingCuts" / "ai" / "whisper-small"
+SPEECH_URLS = [
+    "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/",
+    "https://modelscope.cn/models/Systran/faster-whisper-small/resolve/master/"]
+SPEECH_FILES = {
+    "config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
+    "tokenizer.json": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+    "vocabulary.txt": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
+    "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+}
 
-    name = "small"
+
+def speech_model(language):
+    """Model ka folder; None matlab pehle download karna hai."""
+    from faster_whisper.utils import download_model
     if language == "en":
-        try:  # pehle se download hai toh wahi, warna small
-            download_model("medium.en", local_files_only=True)
-            name = "medium.en"
+        try:  # pehle se is PC par hai toh English ke liye ye behtar hai
+            return download_model("medium.en", local_files_only=True)
         except Exception:
             pass
+    return str(SPEECH) if all((SPEECH / n).exists() for n in SPEECH_FILES) else None
+
+
+def get_speech_model(progress):
+    SPEECH.mkdir(parents=True, exist_ok=True)
+    try:
+        for name, sha in SPEECH_FILES.items():
+            if not (SPEECH / name).exists():
+                fetch([u + name for u in SPEECH_URLS], sha, SPEECH / name, progress)
+    except OSError as e:
+        raise UserError(f"Speech model download nahi ho paya. Internet dekho aur dobara try karo. ({e})")
+
+
+def _model(language):
+    from faster_whisper import WhisperModel
+
+    name = speech_model(language)
     if name not in _models:
         _models.clear()
         try:

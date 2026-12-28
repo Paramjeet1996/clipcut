@@ -129,6 +129,7 @@ details{font-size:16px}summary{padding:8px 0;font-weight:700}
 </section>
 <section id="job" hidden>
   <h2 class="title" id="jt"></h2><p class="sub" id="js" role="status"></p>
+  <button class="go" id="retry" type="button" hidden>Dobara try karo</button>
   <svg class="art wait" id="ja" viewBox="0 0 560 350" aria-hidden="true"><use href="#snippy"/></svg>
   <div class="bar" id="jb"><i></i></div>
   <p class="note" id="jn" hidden></p>
@@ -140,7 +141,7 @@ details{font-size:16px}summary{padding:8px 0;font-weight:700}
 const $=id=>document.getElementById(id);
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const time=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
-const STATUS={queued:'Line mein hai',downloading:'Video download ho rahi hai',transcribing:'Video suni ja rahi hai',choosing:'Best cuts chune ja rahe hain',rendering:'Clips ban rahi hain',done:'Taiyaar',error:'Nahi ban paya'};
+const STATUS={queued:'Line mein hai',downloading:'Video download ho rahi hai',preparing:'Speech model download ho raha hai, sirf pehli baar',transcribing:'Video suni ja rahi hai',choosing:'Best cuts chune ja rahe hain',rendering:'Clips ban rahi hain',done:'Taiyaar',error:'Nahi ban paya'};
 const ENGINE=(window.ENGINE||'').replace(/\/$/,'');
 $('allow').hidden=!ENGINE;$('origin').textContent='WEB_ORIGIN='+location.origin;
 let file=null,timer,shown={};
@@ -194,6 +195,8 @@ async function show(){clearTimeout(timer);const id=location.hash.slice(1);
     $('jt').textContent=j.title;
     $('js').textContent=j.status==='error'?j.error:j.status==='done'?j.clips.length+' cuts taiyaar, '+({claude:'Claude AI ne chune',local:'free AI ne chune'}[j.mode]||'basic mode se chune'):STATUS[j.status]+(j.progress?' '+Math.round(j.progress*100)+'%':'');
     $('jb').hidden=$('ja').toggleAttribute('hidden',!busy);$('jb').firstChild.style.width=j.progress*100+'%';
+    $('retry').hidden=j.status!=='error';
+    $('retry').onclick=async()=>{$('retry').hidden=true;try{await post('/api/jobs/'+id+'/retry',{})}catch{}show()};
     $('jn').hidden=!j.note;$('jn').textContent=j.note||'';
     $('stripbox').hidden=!j.clips.length;$('end').textContent=time(j.duration);
     if(shown.id!==id){shown={id};$('clips').replaceChildren()}

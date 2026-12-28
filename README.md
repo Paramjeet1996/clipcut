@@ -11,7 +11,7 @@ Chrome/Edge mein "App install karo" dabao toh desktop app ban jayegi.
   Tab video ka transcript (video nahi) Anthropic ko jaata hai. Dono na hon toh basic scoring chalti hai.
 - **Phone se (same WiFi):** `start.bat --lan` chalao aur jo link dikhe wo phone mein kholo.
   Link mein secret code hai, kisi aur ko mat do.
-- **Hindi / auto bhasha:** pehli baar Whisper "small" model (lagbhag 480 MB) download hota hai.
+- **Hindi / auto bhasha:** pehli baar Whisper "small" model (lagbhag 480 MB) apne aap download hota hai.
 
 Videos aur clips `C:\Users\<naam>\ClippingCuts\jobs` mein rehti hain.
 
@@ -27,6 +27,7 @@ ek server par login ke saath chalana hoga, phir uska link `static/config.js` mei
 
 ## Files
 - `app.py` server aur job queue
+- `fetch.py` models ka download (ruk jaye toh wahin se aage)
 - `media.py` download, speech-to-text, FFmpeg render
 - `picker.py` cuts chunna (Claude, free AI ya basic)
 - `local_ai.py`, `setup_ai.py` PC par chalne wala free AI

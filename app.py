@@ -56,10 +56,20 @@ def load_jobs():
             continue
         jobs[job["id"]] = job
         if job["status"] not in ("done", "error"):
-            save(job, status="error", error="App beech mein band ho gayi thi. Dobara try karo.")
+            # App beech mein band hui thi: wahin se dobara, par baar-baar nahi
+            if job.get("tries", 0) < 5:
+                save(job, status="queued", progress=0, clips=[], tries=job.get("tries", 0) + 1)
+            else:
+                save(job, status="error", error="Ye video baar-baar beech mein ruk rahi hai. Dobara daal kar dekho.")
         for c in job["clips"]:
             if c["status"] == "rendering":
                 c["status"] = "ready" if (f.parent / f"clip{c['n']}.mp4").exists() else "error"
+
+
+def resume_jobs():
+    for job in sorted(jobs.values(), key=lambda j: j["created"]):
+        if job["status"] == "queued":
+            tasks.put((job, None))
 
 
 def read_words(job):
@@ -80,6 +90,27 @@ def render_clip(job, clip):
     save(job)
 
 
+def reuse(job):
+    """Wahi link pehle aa chuka ho toh uski video (aur bhasha same ho toh transcript) dobara kaam mein lo."""
+    folder = DATA / job["id"]
+    for old in list(jobs.values()):
+        if old is job or old["url"] != job["url"] or not old["source"]:
+            continue
+        src = DATA / old["id"] / old["source"]
+        if not src.exists():
+            continue
+        try:
+            if not (folder / old["source"]).exists():
+                os.link(src, folder / old["source"])  # jagah nahi leta
+            words = DATA / old["id"] / "words.json"
+            if words.exists() and old["options"]["language"] == job["options"]["language"]:
+                shutil.copy(words, folder / "words.json")
+        except OSError:
+            continue
+        save(job, source=old["source"], title=old["title"])
+        return
+
+
 def process(job):
     folder, o = DATA / job["id"], job["options"]
     last = [0.0]
@@ -91,7 +122,9 @@ def process(job):
             last[0] = time.time()
             job["progress"] = round(p, 3)
 
-    if job["url"]:
+    if job["url"] and not job["source"]:
+        reuse(job)
+    if job["url"] and not (job["source"] and (folder / job["source"]).exists()):
         save(job, status="downloading", progress=0)
         source, title = media.download(job["url"], folder, progress)
         save(job, source=source.name, title=title)
@@ -102,8 +135,16 @@ def process(job):
     if info["has_audio"]:
         audio = media.load_audio(source)
         loud = media.loudness(audio)
-        words = media.transcribe(audio, o["language"], progress)
-        (folder / "words.json").write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
+        done = folder / "words.json"
+        if not done.exists() and not media.speech_model(o["language"]):
+            save(job, status="preparing", progress=0)
+            media.get_speech_model(progress)
+            save(job, status="transcribing", progress=0)
+        if done.exists():
+            words = read_words(job)
+        else:
+            words = media.transcribe(audio, o["language"], progress)
+            done.write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
     progress(1)
     save(job, status="choosing", progress=0)
     clips, mode, note = picker.choose(words, loud, info["duration"], job["title"],
@@ -259,6 +300,17 @@ def delete_job(jid):
     return jsonify(ok=True)
 
 
+@app.post("/api/jobs/<jid>/retry")
+def retry(jid):
+    with lock:
+        job = get(jid)
+        if job["status"] != "error":
+            return jsonify(error="Ye video pehle se chal rahi hai."), 409
+        save(job, status="queued", progress=0, error=None, note=None, clips=[], tries=0)
+    tasks.put((job, None))
+    return jsonify(ok=True)
+
+
 @app.post("/api/jobs/<jid>/clips/<int:n>")
 def recut(jid, n):
     job, d = get(jid), request.get_json()
@@ -315,6 +367,7 @@ def main():
             raise SystemExit(f"{tool} nahi mila. Pehle FFmpeg install karo: winget install Gyan.FFmpeg")
     load_env()
     load_jobs()
+    resume_jobs()
     threading.Thread(target=worker, daemon=True).start()
     print(f"\n  Clipping Cuts chal raha hai:  http://localhost:{a.port}")
     print("  AI cuts:", "Claude" if picker.has_claude() else "free AI (isi PC par)" if picker.has_ai()
