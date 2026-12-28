@@ -3,3 +3,4 @@ waitress>=3.0
 yt-dlp[default]
 faster-whisper>=1.2
 anthropic>=1.0
+nvidia-cublas-cu12; platform_system == "Windows"

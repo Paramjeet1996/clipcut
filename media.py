@@ -1,6 +1,7 @@
 """Video ka kaam: download, audio, speech-to-text, aur clips render karna."""
 import ctypes
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -93,63 +94,98 @@ def loudness(audio):
 _models = {}
 
 
-SPEECH = Path.home() / "ClippingCuts" / "ai" / "whisper-small"
-SPEECH_URLS = [
-    "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/",
-    "https://modelscope.cn/models/Systran/faster-whisper-small/resolve/master/"]
-SPEECH_FILES = {
-    "config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
-    "tokenizer.json": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
-    "vocabulary.txt": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
-    "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+AI_FOLDER = Path.home() / "ClippingCuts" / "ai"
+SPEECH = {
+    # GPU ke liye: Hindi aur Hinglish mein kaafi behtar
+    "whisper-large-v3-turbo": (
+        ["https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/main/",
+         "https://modelscope.cn/models/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/master/"], {
+        "config.json": "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e",
+        "preprocessor_config.json": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+        "tokenizer.json": "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd",
+        "vocabulary.json": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+        "model.bin": "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da"}),
+    # GPU na ho toh chhota wala
+    "whisper-small": (
+        ["https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/",
+         "https://modelscope.cn/models/Systran/faster-whisper-small/resolve/master/"], {
+        "config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
+        "tokenizer.json": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+        "vocabulary.txt": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
+        "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"}),
 }
 
 
-def speech_model(language):
+def _speech_name():
+    return "whisper-large-v3-turbo" if gpu_ready() else "whisper-small"
+
+
+def speech_model():
     """Model ka folder; None matlab pehle download karna hai."""
-    from faster_whisper.utils import download_model
-    if language == "en":
-        try:  # pehle se is PC par hai toh English ke liye ye behtar hai
-            return download_model("medium.en", local_files_only=True)
-        except Exception:
-            pass
-    return str(SPEECH) if all((SPEECH / n).exists() for n in SPEECH_FILES) else None
+    name = _speech_name()
+    folder = AI_FOLDER / name
+    return str(folder) if all((folder / n).exists() for n in SPEECH[name][1]) else None
 
 
 def get_speech_model(progress):
-    SPEECH.mkdir(parents=True, exist_ok=True)
+    name = _speech_name()
+    folder = AI_FOLDER / name
+    folder.mkdir(parents=True, exist_ok=True)
+    urls, files = SPEECH[name]
     try:
-        for name, sha in SPEECH_FILES.items():
-            if not (SPEECH / name).exists():
-                fetch([u + name for u in SPEECH_URLS], sha, SPEECH / name, progress)
+        for n, sha in files.items():
+            if not (folder / n).exists():
+                fetch([u + n for u in urls], sha, folder / n, progress)
     except OSError as e:
         raise UserError(f"Speech model download nahi ho paya. Internet dekho aur dobara try karo. ({e})")
 
 
-def _model(language):
+def _model():
     from faster_whisper import WhisperModel
 
-    name = speech_model(language)
+    name = speech_model()
     if name not in _models:
         _models.clear()
-        try:
-            ctypes.CDLL("cublas64_12.dll")
-            device, kind = "cuda", "int8_float16"
-        except OSError:
-            device, kind = "cpu", "int8"
-        _models[name] = WhisperModel(name, device=device, compute_type=kind)
+        if gpu_ready():
+            try:
+                _models[name] = WhisperModel(name, device="cuda", compute_type="int8_float16")
+            except RuntimeError:  # GPU ki memory bhari ho
+                pass
+        if name not in _models:
+            _models[name] = WhisperModel(name, device="cpu", compute_type="int8",
+                                         cpu_threads=max(4, (os.cpu_count() or 4) // 2))
     return _models[name]
 
 
+def gpu_ready():
+    """NVIDIA GPU + cuBLAS (requirements.txt se aata hai) dono hon tabhi."""
+    import ctranslate2
+    try:
+        if not ctranslate2.get_cuda_device_count():
+            return False
+        import nvidia
+        for root in nvidia.__path__:
+            for dll in sorted(Path(root).glob("*/bin/*.dll")):
+                ctypes.CDLL(str(dll))
+        ctypes.CDLL("cublas64_12.dll")
+        return True
+    except (ImportError, OSError, RuntimeError):
+        return False
+
+
 def transcribe(audio, language, progress):
-    segments, info = _model(language).transcribe(
-        audio, language=language, word_timestamps=True, vad_filter=True,
-        condition_on_previous_text=False)
+    from faster_whisper import BatchedInferencePipeline
+    model = _model()
+    segments, info = BatchedInferencePipeline(model).transcribe(
+        audio, language=language, word_timestamps=True, vad_filter=True, beam_size=5,
+        multilingual=language is None, repetition_penalty=1.1, no_repeat_ngram_size=4,
+        batch_size=6 if model.model.device == "cuda" else 4)
     words = []
     for s in segments:
         words += [{"s": round(w.start, 2), "e": round(w.end, 2), "w": w.word.strip()}
                   for w in s.words or [] if w.word.strip()]
         progress(min(1, s.end / info.duration))
+    _models.clear()  # GPU ki jagah AI ke liye khaali
     return words
 
 

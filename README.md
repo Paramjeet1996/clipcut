@@ -11,7 +11,7 @@ Chrome/Edge mein "App install karo" dabao toh desktop app ban jayegi.
   Tab video ka transcript (video nahi) Anthropic ko jaata hai. Dono na hon toh basic scoring chalti hai.
 - **Phone se (same WiFi):** `start.bat --lan` chalao aur jo link dikhe wo phone mein kholo.
   Link mein secret code hai, kisi aur ko mat do.
-- **Hindi / auto bhasha:** pehli baar Whisper "small" model (lagbhag 480 MB) apne aap download hota hai.
+- **Speech-to-text:** pehli baar model apne aap download hota hai: NVIDIA GPU ho toh Whisper large-v3-turbo (1.6 GB), warna small (480 MB).
 
 Videos aur clips `C:\Users\<naam>\ClippingCuts\jobs` mein rehti hain.
 

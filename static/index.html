@@ -195,8 +195,8 @@ async function show(){clearTimeout(timer);const id=location.hash.slice(1);
     $('jt').textContent=j.title;
     $('js').textContent=j.status==='error'?j.error:j.status==='done'?j.clips.length+' cuts taiyaar, '+({claude:'Claude AI ne chune',local:'free AI ne chune'}[j.mode]||'basic mode se chune'):STATUS[j.status]+(j.progress?' '+Math.round(j.progress*100)+'%':'');
     $('jb').hidden=$('ja').toggleAttribute('hidden',!busy);$('jb').firstChild.style.width=j.progress*100+'%';
-    $('retry').hidden=j.status!=='error';
-    $('retry').onclick=async()=>{$('retry').hidden=true;try{await post('/api/jobs/'+id+'/retry',{})}catch{}show()};
+    $('retry').hidden=busy;$('retry').textContent=j.status==='done'?'Cuts dobara chuno':'Dobara try karo';
+    $('retry').onclick=async()=>{if(j.status==='done'&&!confirm('Purane cuts ki jagah naye banenge. Theek hai?'))return;$('retry').hidden=true;try{await post('/api/jobs/'+id+'/retry',{})}catch{}show()};
     $('jn').hidden=!j.note;$('jn').textContent=j.note||'';
     $('stripbox').hidden=!j.clips.length;$('end').textContent=time(j.duration);
     if(shown.id!==id){shown={id};$('clips').replaceChildren()}

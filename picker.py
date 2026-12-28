@@ -105,6 +105,9 @@ def basic_speech(lines, loud, lo, hi):
                                    (energy > 1.1, "awaaz mein josh hai"),
                                    (talk > 0.85, "beech mein khaali jagah kam hai"),
                                    (whole, "baat poori hoti hai")) if ok]
+            heard = text.lower().split()
+            if len(set(heard)) < 0.35 * len(heard):
+                continue  # galat suna hua: ek hi shabd baar-baar
             out.append({"start": first["s"], "end": lines[j]["e"], "score": round(score),
                         "title": first["t"][:60], "text": text,
                         "reason": (", ".join(why) or "is hisse mein lagataar baat hai").capitalize() + "."})

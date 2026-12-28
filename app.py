@@ -136,7 +136,7 @@ def process(job):
         audio = media.load_audio(source)
         loud = media.loudness(audio)
         done = folder / "words.json"
-        if not done.exists() and not media.speech_model(o["language"]):
+        if not done.exists() and not media.speech_model():
             save(job, status="preparing", progress=0)
             media.get_speech_model(progress)
             save(job, status="transcribing", progress=0)
@@ -304,8 +304,10 @@ def delete_job(jid):
 def retry(jid):
     with lock:
         job = get(jid)
-        if job["status"] != "error":
+        if job["status"] not in ("error", "done"):
             return jsonify(error="Ye video pehle se chal rahi hai."), 409
+        if job["status"] == "done":  # poora naya: transcript bhi dobara
+            (DATA / jid / "words.json").unlink(missing_ok=True)
         save(job, status="queued", progress=0, error=None, note=None, clips=[], tries=0)
     tasks.put((job, None))
     return jsonify(ok=True)
