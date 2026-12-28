@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+.vercel
+__pycache__/
+*.mp4
+*.mkv

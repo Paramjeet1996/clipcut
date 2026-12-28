@@ -1,0 +1,5 @@
+*.py
+*.bat
+*.md
+requirements.txt
+.env*

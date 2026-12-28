@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clipping Cuts</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#62c9f3">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<script src="/config.js"></script>
+<style>
+:root{--sky:#62c9f3;--sky2:#a5e3fb;--ink:#1d1a33;--paper:#fffdf6;--mute:#5b566f;--sun:#ffd02e;--red:#ff5b3e;--grass:#54bf5f;--bad:#b3210f;--b:3px solid var(--ink)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--ink);font:500 17px/1.5 "Baloo 2","Nirmala UI","Trebuchet MS",sans-serif;overflow-x:clip;
+background:radial-gradient(#ffffff59 2.5px,transparent 3px) 0 0/22px 22px,linear-gradient(var(--sky),var(--sky2) 760px) no-repeat var(--sky2)}
+main,header{max-width:1120px;margin:auto;padding-inline:20px}
+main{padding-bottom:64px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:18px}
+.logo{font-weight:800;font-size:24px;line-height:1;color:var(--ink);text-decoration:none;background:var(--sun);border:var(--b);border-radius:14px;padding:9px 14px 6px;transform:rotate(-2deg);box-shadow:3px 3px 0 var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:12px;margin-top:8px}
+h1{font-size:clamp(38px,5.6vw,64px);font-weight:800;line-height:1;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.art{width:100%;height:auto;display:block;overflow:visible}
+h2{font-size:26px;font-weight:800;margin:40px 0 12px}
+button,input,select{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+:focus-visible{outline:4px solid var(--red);outline-offset:3px}
+.panel{background:var(--paper);border:var(--b);border-radius:24px;padding:22px;box-shadow:7px 7px 0 var(--ink)}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row input[type=url]{flex:1 1 260px}
+input[type=url],input[type=number],select{background:#fff;border:var(--b);border-radius:14px;padding:9px 14px;min-height:52px}
+.go,.plain{border:var(--b);border-radius:14px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);box-shadow:3px 3px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.go{background:var(--sun);padding:9px 24px;min-height:52px;font-size:19px}
+.plain{background:#fff;padding:6px 14px;min-height:44px}
+.go:hover,.plain:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.go:active,.plain:active{transform:translate(3px,3px);box-shadow:none}
+.go:disabled{opacity:.6;cursor:default}
+.drop{display:block;margin-top:14px;border:3px dashed var(--ink);border-radius:18px;padding:20px;text-align:center;cursor:pointer;background:#e3f6fe;overflow-wrap:anywhere}
+.drop.over,.drop:hover{background:#fff1b8}
+.drop:focus-within{outline:4px solid var(--red);outline-offset:3px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin-top:18px}
+.opts label{font-weight:700;font-size:15px;display:grid;gap:3px}
+.opts select{width:100%;font-weight:500;font-size:16px}
+.err{color:var(--bad);font-weight:700;margin:12px 0 0}
+.small{font-size:15px;color:var(--mute);margin:16px 0 0}
+.note{background:#fff1b8;border:var(--b);border-radius:18px;padding:12px 18px;margin:22px 0;overflow-wrap:anywhere}
+.note code{background:#fff;border-radius:6px;padding:1px 6px;font-size:15px}
+.note ol{margin:6px 0 0;padding-left:22px}
+.jobs{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.jobs li{display:flex;gap:12px;align-items:center;background:var(--paper);border:var(--b);border-radius:16px;padding:8px 10px 8px 16px}
+.jobs a{flex:1;color:inherit;text-decoration:none;padding:6px 0;display:flex;gap:16px;justify-content:space-between}
+.jobs a:hover span:first-child{text-decoration:underline}
+.jobs span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.jobs span:last-child{white-space:nowrap;color:var(--mute)}
+.title{font-size:clamp(28px,4.4vw,42px);line-height:1.08;margin:32px 0 4px;overflow-wrap:anywhere}
+.sub{font-size:19px;margin:0 0 18px}
+.wait{width:min(420px,100%);margin:8px auto}
+.bar{height:26px;background:#fff;border:var(--b);border-radius:14px;overflow:hidden;margin:12px 0}
+.bar i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--red) 0 14px,#ff7c5f 14px 28px);width:0;transition:width .4s}
+/* poori video ki film patti, cuts apni asli jagah par */
+.strip{position:relative;height:84px;margin:20px 0 4px;border-radius:12px;background:radial-gradient(circle,#fff 0 4px,transparent 4.5px) 0 3px/20px 12px repeat-x,radial-gradient(circle,#fff 0 4px,transparent 4.5px) 0 calc(100% - 3px)/20px 12px repeat-x,var(--ink)}
+.strip a{position:absolute;top:19px;bottom:19px;min-width:26px;background:var(--sun);color:var(--ink);border-radius:8px;font-weight:800;font-size:19px;display:grid;place-items:center;text-decoration:none}
+.strip a:nth-child(3n+2){background:#ff8a72}.strip a:nth-child(3n){background:#8be094}
+.strip a:hover{background:#fff}
+.ends{display:flex;justify-content:space-between;font-weight:700;font-variant-numeric:tabular-nums}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:24px;margin:26px 0}
+.clip{padding:0;overflow:hidden;display:flex;flex-direction:column;scroll-margin-top:16px}
+.frame{background:var(--ink);height:340px;display:grid;place-items:center;color:#fff;font-weight:700}
+.frame video{width:100%;height:340px;object-fit:contain}
+.body{padding:16px 18px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{margin:0;font-size:21px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink);background:#8be094;border:2px solid var(--ink);border-radius:10px;padding:1px 8px}
+.body p{margin:0;font-size:16px;line-height:1.4}
+.body .go{margin-top:auto}
+details{font-size:16px}summary{padding:8px 0;font-weight:700}
+.trim{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding-bottom:10px}
+.trim label{display:grid;gap:2px;flex:1 1 80px}.trim input{width:100%}
+.up,.down{transform-origin:190px 170px;animation:snip 1.5s ease-in-out infinite alternate}
+.down{--o:1;animation-name:snap}
+.piece{animation:bob 2.4s ease-in-out infinite alternate}
+@keyframes snip{0%,45%{transform:rotate(-24deg)}100%{transform:rotate(-9deg)}}
+@keyframes snap{0%,45%{transform:rotate(24deg)}100%{transform:rotate(9deg)}}
+@keyframes bob{to{transform:translateY(-10px)}}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}h1{margin-top:20px}.art{max-width:400px;margin:auto}.panel{padding:16px;box-shadow:5px 5px 0 var(--ink)}.row .go{flex:1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.up{transform:rotate(-22deg)}.down{transform:rotate(22deg)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="snippy" viewBox="0 0 560 350">
+<g fill="#fff" stroke="#1d1a33" stroke-width="4"><path d="M60 62q4-26 30-22 16-26 42-8 24-8 30 14 18 2 16 20H50q-2-12 10-20z"/><path d="M400 54q6-20 26-16 16-20 36-4 22-4 24 16 14 4 10 16H388q-4-10 12-12z"/></g>
+<ellipse cx="200" cy="330" rx="150" ry="13" fill="#1d1a33" opacity=".22"/>
+<g fill="none" stroke="#1d1a33" stroke-width="9" stroke-linecap="round"><path d="M168 212q-14 46-26 90"/><path d="M206 212q18 40 20 90"/></g>
+<g fill="#ffd02e" stroke="#1d1a33" stroke-width="5" stroke-linejoin="round"><path d="M126 326q-4-28 20-28 14 14 32 14 8 6 4 14z"/><path d="M208 326q-4-28 20-28 14 14 32 14 8 6 4 14z"/></g>
+<g transform="translate(0 -4)"><g transform="translate(402 128)"><rect width="78" height="96" fill="#1d1a33"/><rect x="7" y="21" width="64" height="54" rx="7" fill="#54bf5f"/><rect x="8" y="6" width="11" height="8" rx="2.5" fill="#fff"/><rect x="34" y="6" width="11" height="8" rx="2.5" fill="#fff"/><rect x="60" y="6" width="11" height="8" rx="2.5" fill="#fff"/><rect x="8" y="82" width="11" height="8" rx="2.5" fill="#fff"/><rect x="34" y="82" width="11" height="8" rx="2.5" fill="#fff"/><rect x="60" y="82" width="11" height="8" rx="2.5" fill="#fff"/></g><g transform="translate(480 128)"><rect width="78" height="96" fill="#1d1a33"/><rect x="7" y="21" width="64" height="54" rx="7" fill="#ff5b3e"/><rect x="8" y="6" width="11" height="8" rx="2.5" fill="#fff"/><rect x="34" y="6" width="11" height="8" rx="2.5" fill="#fff"/><rect x="60" y="6" width="11" height="8" rx="2.5" fill="#fff"/><rect x="8" y="82" width="11" height="8" rx="2.5" fill="#fff"/><rect x="34" y="82" width="11" height="8" rx="2.5" fill="#fff"/><rect x="60" y="82" width="11" height="8" rx="2.5" fill="#fff"/></g><path d="M429 192l0-24 21 12z" fill="#fff"/><circle cx="519" cy="176" r="13" fill="#ffd02e"/></g>
+<g class="piece"><g transform="rotate(14 330 280) translate(-86 122)"><g transform="translate(366 128)"><rect width="78" height="96" fill="#1d1a33"/><rect x="7" y="21" width="64" height="54" rx="7" fill="#ffd02e"/><rect x="8" y="6" width="11" height="8" rx="2.5" fill="#fff"/><rect x="34" y="6" width="11" height="8" rx="2.5" fill="#fff"/><rect x="60" y="6" width="11" height="8" rx="2.5" fill="#fff"/><rect x="8" y="82" width="11" height="8" rx="2.5" fill="#fff"/><rect x="34" y="82" width="11" height="8" rx="2.5" fill="#fff"/><rect x="60" y="82" width="11" height="8" rx="2.5" fill="#fff"/></g><circle cx="395" cy="170" r="4" fill="#1d1a33"/><circle cx="415" cy="170" r="4" fill="#1d1a33"/><path d="M393 182q12 12 24 0" fill="none" stroke="#1d1a33" stroke-width="4" stroke-linecap="round"/></g></g>
+<g class="down"><path d="M190 170 L352 150 Q374 158 352 184 L190 186Z" fill="#e8f1f6" stroke="#1d1a33" stroke-width="5" stroke-linejoin="round"/><path d="M200 180 L354 176" stroke="#9fb9c9" stroke-width="7" stroke-linecap="round"/><path d="M196 178 L118 178" stroke="#1d1a33" stroke-width="34" stroke-linecap="round"/><path d="M196 178 L118 178" stroke="#e8412a" stroke-width="24" stroke-linecap="round"/><circle cx="88" cy="178" r="43" fill="#e8412a" stroke="#1d1a33" stroke-width="5"/><circle cx="88" cy="178" r="28" fill="#fff" stroke="#1d1a33" stroke-width="5"/><circle cx="98" cy="178" r="13" fill="#1d1a33"/><circle cx="103" cy="173" r="4.5" fill="#fff"/></g><g class="up"><path d="M190 170 L352 150 Q374 158 352 184 L190 186Z" fill="#e8f1f6" stroke="#1d1a33" stroke-width="5" stroke-linejoin="round"/><path d="M200 180 L354 176" stroke="#9fb9c9" stroke-width="7" stroke-linecap="round"/><path d="M196 178 L118 178" stroke="#1d1a33" stroke-width="34" stroke-linecap="round"/><path d="M196 178 L118 178" stroke="#ff6a4d" stroke-width="24" stroke-linecap="round"/><circle cx="88" cy="178" r="43" fill="#ff6a4d" stroke="#1d1a33" stroke-width="5"/><circle cx="88" cy="178" r="28" fill="#fff" stroke="#1d1a33" stroke-width="5"/><circle cx="98" cy="178" r="13" fill="#1d1a33"/><circle cx="103" cy="173" r="4.5" fill="#fff"/></g>
+<circle cx="190" cy="174" r="15" fill="#ffd02e" stroke="#1d1a33" stroke-width="5"/>
+</symbol></svg>
+<header><a class="logo" href="#">Clipping Cuts</a><button class="plain" id="install" hidden>App install karo</button></header>
+<main>
+<div class="note" id="offline" role="status" hidden><b>Video engine se connection nahi hai.</b>
+  <ol><li>Apne computer par <code>start.bat</code> chalao.</li><li id="allow">Uski <code>.env</code> file mein ye line honi chahiye: <code id="origin"></code></li><li>Browser "local network" ki permission maange toh Allow karo.</li></ol></div>
+<section id="home">
+  <div class="hero"><h1>Lambi video do, taiyaar cuts lo.</h1><svg class="art" viewBox="0 0 560 350" aria-hidden="true"><use href="#snippy"/></svg></div>
+  <form class="panel" id="form">
+    <div class="row">
+      <input type="url" id="url" aria-label="Video ka link" placeholder="Video ka link yahan paste karo">
+      <button class="go" id="go">Cuts banao</button>
+    </div>
+    <label class="drop" id="drop"><input type="file" id="file" accept="video/*,.mkv"><span id="fname">ya <b>apni video chuno</b>, ya yahan kheench kar chhodo</span></label>
+    <div class="opts">
+      <label>Kahan daalna hai<select name="ratio"><option value="9:16">Reels / Shorts (9:16)</option><option value="1:1">Square post (1:1)</option><option value="16:9">YouTube (16:9)</option></select></label>
+      <label>Frame<select name="fit"><option value="blur">Poori video, blur kinare</option><option value="crop">Beech se crop</option></select></label>
+      <label>Clip ki lambai<select name="length"><option value="auto">AI decide kare</option><option value="short">15 se 30 sec</option><option value="medium">30 se 60 sec</option><option value="long">60 se 90 sec</option></select></label>
+      <label>Zyada se zyada clips<select name="count"><option>3</option><option selected>5</option><option>10</option><option>15</option></select></label>
+      <label>Video ki bhasha<select name="language"><option value="">Khud pehchano</option><option value="hi">Hindi</option><option value="en">English</option></select></label>
+      <label>Captions<select name="captions"><option value="1">Video par likho</option><option value="0">Nahi chahiye</option></select></label>
+    </div>
+    <p class="err" id="err" role="alert" hidden></p>
+    <p class="small">Sirf apni video, ya jiski permission ho, wahi use karo.</p>
+  </form>
+  <p class="note" id="noai" hidden>AI abhi band hai, isliye cuts basic scoring se chune jayenge. AI chalu karne ke liye .env file mein ANTHROPIC_API_KEY daalo aur app dobara start karo.</p>
+  <div id="recent" hidden><h2>Pichhli videos</h2><ul class="jobs" id="jobs"></ul></div>
+</section>
+<section id="job" hidden>
+  <h2 class="title" id="jt"></h2><p class="sub" id="js" role="status"></p>
+  <svg class="art wait" id="ja" viewBox="0 0 560 350" aria-hidden="true"><use href="#snippy"/></svg>
+  <div class="bar" id="jb"><i></i></div>
+  <p class="note" id="jn" hidden></p>
+  <div id="stripbox" hidden><div class="strip" id="strip"></div><div class="ends"><span>0:00</span><span id="end"></span></div></div>
+  <div class="clips" id="clips"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const time=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
+const STATUS={queued:'Line mein hai',downloading:'Video download ho rahi hai',transcribing:'Video suni ja rahi hai',choosing:'Best cuts chune ja rahe hain',rendering:'Clips ban rahi hain',done:'Taiyaar',error:'Nahi ban paya'};
+const ENGINE=(window.ENGINE||'').replace(/\/$/,'');
+$('allow').hidden=!ENGINE;$('origin').textContent='WEB_ORIGIN='+location.origin;
+let file=null,timer,shown={};
+async function api(path,opt){
+  let r;try{r=await fetch(ENGINE+path,opt)}catch{$('offline').hidden=false;throw Object.assign(Error('Video engine se connection nahi hai.'),{offline:true})}
+  $('offline').hidden=true;
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Kuch gadbad ho gayi. Dobara try karo.');return d}
+const post=(path,data)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+function setFile(f){file=f||null;$('fname').textContent=f?'Chuni gayi: '+f.name:'Apni video chuno, ya yahan kheench kar chhodo';if(f)$('url').value=''}
+$('file').onchange=e=>setFile(e.target.files[0]);
+$('url').oninput=()=>{if(file){$('file').value='';setFile(null)}};
+for(const n of['dragover','dragleave','drop'])$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.toggle('over',n==='dragover');if(n==='drop')setFile(e.dataTransfer.files[0])});
+function upload(f,o){return new Promise((ok,no)=>{const x=new XMLHttpRequest();
+  x.open('POST',ENGINE+'/api/upload?'+new URLSearchParams({...o,name:f.name}));
+  x.upload.onprogress=e=>$('go').textContent='Upload '+Math.round(e.loaded/e.total*100)+'%';
+  x.onload=()=>{let d={};try{d=JSON.parse(x.responseText)}catch{}x.status===200?ok(d):no(Error(d.error||'Upload nahi hua. Dobara try karo.'))};
+  x.onerror=()=>no(Error('Upload beech mein ruk gaya. Dobara try karo.'));x.send(f)})}
+$('form').onsubmit=async e=>{e.preventDefault();$('err').hidden=true;
+  const o=Object.fromEntries(new FormData(e.target)),url=$('url').value.trim();delete o.file;
+  try{if(!file&&!url)throw Error('Pehle video ka link daalo ya file chuno.');
+    $('go').disabled=true;$('go').textContent='Bhej rahe hain';
+    const d=file?await upload(file,o):await post('/api/url',{...o,url});
+    $('url').value='';$('file').value='';setFile(null);location.hash=d.id;
+  }catch(x){$('err').textContent=x.message;$('err').hidden=false}
+  finally{$('go').disabled=false;$('go').textContent='Cuts banao'}};
+async function home(){const d=await api('/api/jobs');$('noai').hidden=d.ai;$('recent').hidden=!d.jobs.length;
+  $('jobs').replaceChildren(...d.jobs.map(j=>el('li',{},
+    el('a',{href:'#'+j.id},el('span',{textContent:j.title}),el('span',{textContent:j.status==='done'?j.clips+' clips':STATUS[j.status]})),
+    el('button',{className:'plain',textContent:'Hatao',ariaLabel:j.title+' hatao',onclick:async()=>{if(confirm('Ye video aur iski saari clips hamesha ke liye hat jayengi. Hatana hai?')){await api('/api/jobs/'+j.id,{method:'DELETE'});home()}}}))))}
+function card(j,c){const src=ENGINE+'/media/'+j.id+'/'+c.n;
+  const start=el('input',{type:'number',step:'.1',min:0,value:c.start}),end=el('input',{type:'number',step:'.1',min:0,value:c.end});
+  const msg=el('p',{className:'err',hidden:true});
+  const frame=el('div',{className:'frame'});
+  if(c.status==='ready')frame.append(el('video',{controls:true,preload:'none',playsInline:true,poster:src+'.jpg?v='+c.v,src:src+'.mp4?v='+c.v}));
+  else frame.textContent=c.status==='error'?'Ye clip nahi bani':'Ban rahi hai';
+  const body=el('div',{className:'body'},
+    el('div',{className:'meta'},el('span',{},'Cut '+c.n+', score ',el('b',{textContent:c.score})),el('span',{textContent:time(c.start)+' se '+time(c.end)+' ('+Math.round(c.end-c.start)+'s)'})),
+    el('h3',{textContent:c.title}),el('p',{textContent:c.reason}));
+  if(j.status==='done'&&c.status!=='rendering')body.append(el('details',{},el('summary',{textContent:'Cut adjust karo'}),
+    el('div',{className:'trim'},el('label',{},'Start (sec)',start),el('label',{},'End (sec)',end),
+      el('button',{className:'plain',type:'button',textContent:'Dobara kaato',onclick:async()=>{try{await post('/api/jobs/'+j.id+'/clips/'+c.n,{start:start.value,end:end.value});show()}catch(x){msg.textContent=x.message;msg.hidden=false}}})),msg));
+  if(c.status==='ready')body.append(el('a',{className:'go',href:src+'.mp4?download',textContent:'MP4 download karo'}));
+  return el('article',{className:'panel clip',id:'cut'+c.n},frame,body)}
+async function show(){clearTimeout(timer);const id=location.hash.slice(1);
+  if(/^cut\d+$/.test(id))return;
+  const isJob=/^[0-9a-f]{32}$/.test(id);$('home').hidden=isJob;$('job').hidden=!isJob;
+  try{
+    if(!isJob){await home();return}
+    const j=await api('/api/jobs/'+id);if(location.hash.slice(1)!==id)return;
+    const busy=!['done','error'].includes(j.status);
+    $('jt').textContent=j.title;
+    $('js').textContent=j.status==='error'?j.error:j.status==='done'?j.clips.length+' cuts taiyaar, '+(j.mode==='ai'?'AI ne chune':'basic mode se chune'):STATUS[j.status]+(j.progress?' '+Math.round(j.progress*100)+'%':'');
+    $('jb').hidden=$('ja').toggleAttribute('hidden',!busy);$('jb').firstChild.style.width=j.progress*100+'%';
+    $('jn').hidden=!j.note;$('jn').textContent=j.note||'';
+    $('stripbox').hidden=!j.clips.length;$('end').textContent=time(j.duration);
+    if(shown.id!==id){shown={id};$('clips').replaceChildren()}
+    $('strip').replaceChildren(...j.clips.map(c=>{const a=el('a',{href:'#cut'+c.n,textContent:c.n,title:c.title,onclick:e=>{e.preventDefault();$('cut'+c.n).scrollIntoView({block:'center'})}});
+      a.style.left=c.start/j.duration*100+'%';a.style.width=(c.end-c.start)/j.duration*100+'%';return a}));
+    for(const c of j.clips){const key=JSON.stringify([c,j.status==='done']);if(shown[c.n]===key)continue;shown[c.n]=key;
+      const old=$('cut'+c.n),now=card(j,c);old?old.replaceWith(now):$('clips').append(now)}
+    if(busy||j.clips.some(c=>c.status==='rendering'))timer=setTimeout(show,1000);
+  }catch(x){if(isJob){$('js').textContent=x.message;timer=setTimeout(show,4000)}else if(x.offline)timer=setTimeout(show,4000);else{$('err').textContent=x.message;$('err').hidden=false}}}
+addEventListener('hashchange',()=>{scrollTo(0,0);show()});show();
+let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});
+$('install').onclick=()=>{ask.prompt();$('install').hidden=true};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+flask>=3.0
+waitress>=3.0
+yt-dlp[default]
+faster-whisper>=1.2
+anthropic>=1.0
