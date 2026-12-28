@@ -107,7 +107,7 @@ def process(job):
     progress(1)
     save(job, status="choosing", progress=0)
     clips, mode, note = picker.choose(words, loud, info["duration"], job["title"],
-                                      o["count"], o["length"])
+                                      o["count"], o["length"], progress)
     save(job, status="rendering", mode=mode, note=note,
          clips=[{**c, "n": i + 1, "v": 0, "status": "rendering"} for i, c in enumerate(clips)])
     for i, c in enumerate(job["clips"]):
@@ -317,7 +317,8 @@ def main():
     load_jobs()
     threading.Thread(target=worker, daemon=True).start()
     print(f"\n  Clipping Cuts chal raha hai:  http://localhost:{a.port}")
-    print("  AI cuts:", "ON (Claude)" if picker.has_ai() else "OFF, basic mode (.env mein key daalo)")
+    print("  AI cuts:", "Claude" if picker.has_claude() else "free AI (isi PC par)" if picker.has_ai()
+          else "OFF, basic mode (free AI ke liye setup_ai.bat chalao)")
     if a.lan:
         ACCESS.update(lan=True, code=secrets.token_urlsafe(9))
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:

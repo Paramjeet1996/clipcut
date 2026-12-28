@@ -124,7 +124,7 @@ details{font-size:16px}summary{padding:8px 0;font-weight:700}
     <p class="err" id="err" role="alert" hidden></p>
     <p class="small">Sirf apni video, ya jiski permission ho, wahi use karo.</p>
   </form>
-  <p class="note" id="noai" hidden>AI abhi band hai, isliye cuts basic scoring se chune jayenge. AI chalu karne ke liye .env file mein ANTHROPIC_API_KEY daalo aur app dobara start karo.</p>
+  <p class="note" id="noai" hidden>AI abhi band hai, isliye cuts basic scoring se chune jayenge. Free AI chalu karne ke liye setup_ai.bat ek baar chalao, phir start.bat.</p>
   <div id="recent" hidden><h2>Pichhli videos</h2><ul class="jobs" id="jobs"></ul></div>
 </section>
 <section id="job" hidden>
@@ -192,7 +192,7 @@ async function show(){clearTimeout(timer);const id=location.hash.slice(1);
     const j=await api('/api/jobs/'+id);if(location.hash.slice(1)!==id)return;
     const busy=!['done','error'].includes(j.status);
     $('jt').textContent=j.title;
-    $('js').textContent=j.status==='error'?j.error:j.status==='done'?j.clips.length+' cuts taiyaar, '+(j.mode==='ai'?'AI ne chune':'basic mode se chune'):STATUS[j.status]+(j.progress?' '+Math.round(j.progress*100)+'%':'');
+    $('js').textContent=j.status==='error'?j.error:j.status==='done'?j.clips.length+' cuts taiyaar, '+({claude:'Claude AI ne chune',local:'free AI ne chune'}[j.mode]||'basic mode se chune'):STATUS[j.status]+(j.progress?' '+Math.round(j.progress*100)+'%':'');
     $('jb').hidden=$('ja').toggleAttribute('hidden',!busy);$('jb').firstChild.style.width=j.progress*100+'%';
     $('jn').hidden=!j.note;$('jn').textContent=j.note||'';
     $('stripbox').hidden=!j.clips.length;$('end').textContent=time(j.duration);
